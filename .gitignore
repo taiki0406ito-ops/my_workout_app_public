@@ -1,0 +1,233 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# ============================================
+# ★★★ Firebase Functions 機密情報 ★★★
+# ============================================
+
+# サービスアカウントキー（最重要！）
+functions/serviceAccountKey.json
+functions/**/serviceAccountKey*.json
+functions/service-account-*.json
+
+# 環境変数
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Firebase Functions 設定
+functions/.runtimeconfig.json
+
+# Functions ビルド成果物
+functions/lib/
+functions/dist/
+
+# ============================================
+# ★ Flutter/Firebase 関連の追加・修正 ★
+# ============================================
+
+# Flutter plugins（修正：.flutter-plugins を追加）
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Firebase 設定ファイル（通常はコミットOK）
+# 環境ごとに使い分ける場合は以下のコメントを外す
+# android/app/google-services.json
+# ios/Runner/GoogleService-Info.plist
+
+# ============================================
+# ★ 開発環境固有のファイル ★
+# ============================================
+
+# VS Code 設定（個人設定のみ除外）
+.vscode/settings.json
+.vscode/launch.json
+# チーム共有設定は除外しない
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+android/app/google-services.json
+lib/firebase_options.dart
+ios/Runner/AppCheckDebugToken.plist
+
+# ===== Firebase 機密ファイル（絶対にコミットしない） =====
+ios/GoogleService-Info*.plist
+ios/GoogleServices-Info*.plist
+ios/Runner/GoogleService-Info*.plist
+ios/Runner/GoogleServices-Info*.plist
+
+# ===== Firebase Options（機密情報含む） =====
+android/app/google-services.json
+lib/firebase_options.dart
+lib/firebase_options_dev.dart
+lib/firebase_options_prod.dart
+
+# ===== バックアップ・ログファイル =====
+firebase.json.backup
+firepit-log.txt
+
+# ===== ビルド成果物 =====
+functions/build/
+firebase.json.backup
+firepit-log.txt
+
+# ===== iOS ネイティブ Firebase 設定（機密情報） =====
+ios/Runner/GoogleService-Info.plist
+ios/Runner/GoogleServices-Info*.plist
+ios/Runner/GoogleServices-Info-dev.plist
+ios/Runner/GoogleService-Info.plist
+**/build/
+**/android/app/build/
+**/ios/build/
+**/macos/build/
+android/key.properties
+android/app/upload-keystore.jks
+*.jks
+*.keystore
+lib/firebase/firebase_options.dart
+.env
+.env.local
+.env.*.local
+**/secrets/
+**/credentials/
+.DS_Store
+**/.DS_Store
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+*.mode1v3
+*.mode2v3
+*.moved-aside
+*.pbxuser
+*.perspectivev3
+**/*.hmap
+**/*.ipa
+.gradle
+local.properties
+captures/
+output.json
+gradle-app.setting
+!gradle-wrapper.jar
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+**/doc/api/
+.dart_tool/
+.packages
+
+lib/firebase/firebase_options_dev.dart
+lib/firebase/firebase_options_prod.dart
+
+ios/Info-Debug.plistandroid/app/google-services.json
+android/app/src/dev/google-services.json
+android/app/src/prod/google-services.json
+node_modules/
+node_modules/
+node_modules/
+node_modules/
+ios/Info-Debug.plist
+ios/Runner/Info-Debug.plist
+dart_defines/prod.json
+android/key.properties
+android/app/release.keystore
+
+# ===== Public snapshot safety guard =====
+.env.*
+!.env.example
+local_secrets/
+key/
+keys/
+*.p8
+*.pem
+*.key
+*.p12
+serviceAccountKey*.json
+*firebase-adminsdk*.json
+functions/*firebase-adminsdk*.json
+android/app/src/*/google-services.json
+lib/firebase_options*.dart
+lib/firebase/firebase_options*.dart
+dart_defines/*.json
+!dart_defines/*.example.json
+emulator-data/
+
+# ===== Public snapshot local/generated config =====
+android/app/google-services.json
+android/app/src/*/google-services.json
+!android/app/src/*/google-services.json.example
+ios/Runner/GoogleService-Info*.plist
+ios/Runner/GoogleServices-Info*.plist
+!ios/Runner/GoogleService-Info*.plist.example
+lib/firebase_options*.dart
+lib/firebase/firebase_options*.dart
+!lib/firebase/firebase_options*.dart.example
+.firebaserc
+firebase.json
+!.firebaserc.example
+!firebase.json.example
+dart_defines/*.json
+!dart_defines/*.example.json
+emulator-data/
+.env
+.env.*
+*.jks
+*.keystore
+android/key.properties
+
+# Generated logs and backups
+*.log
+firebase.json.backup
+firepit-log.txt

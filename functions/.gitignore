@@ -1,0 +1,63 @@
+# Compiled JavaScript files
+lib/**/*.js
+lib/**/*.js.map
+
+# TypeScript v1 declaration files
+typings/
+
+# Node.js dependency directory
+node_modules/
+*.local
+
+# ============================================
+# ★★★ セキュリティ設定（以下を追加）★★★
+# ============================================
+
+# Firebase Admin SDK サービスアカウントキー（最重要！）
+serviceAccountKey.json
+**/serviceAccountKey*.json
+service-account-*.json
+
+# 環境変数ファイル
+.env
+.env.local
+.env.development
+.env.production
+.env.*
+!.env.example
+
+# Firebase Functions 設定
+.runtimeconfig.json
+
+# ビルド成果物（追加）
+lib/
+dist/
+
+# TypeScript キャッシュ
+*.tsbuildinfo
+
+# ログファイル
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+firebase-debug.log*
+firebase-debug.*.log
+
+# OS固有ファイル
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+
+# エディタ・IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# テストカバレッジ
+coverage/
+.nyc_output/
+

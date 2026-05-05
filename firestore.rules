@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isOwner(userId) { return signedIn() && uid() == userId; }
+    function accountDeletionJob(userId) {
+      return get(/databases/$(database)/documents/accountDeletionJobs/$(userId));
+    }
+    function accountDeletionCompletedProtectionWindow() {
+      return duration.value(2, 'h');
+    }
+    function accountDeletionRecentlyCompleted(userId) {
+      return exists(/databases/$(database)/documents/accountDeletionJobs/$(userId))
+        && accountDeletionJob(userId).data.state == 'completed'
+        && accountDeletionJob(userId).data.completedAt is timestamp
+        && request.time < accountDeletionJob(userId).data.completedAt +
+          accountDeletionCompletedProtectionWindow();
+    }
+    function accountDeletionBlocked(userId) {
+      return exists(/databases/$(database)/documents/accountDeletionJobs/$(userId))
+        && (
+          accountDeletionJob(userId).data.state in ['cleanup_in_progress', 'auth_pending']
+          || accountDeletionRecentlyCompleted(userId)
+        );
+    }
+    function userExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function hasNoLineBreaks(value) {
+        return !value.matches('.*[\\n\\r].*');
+      }
+
+      function hasNoAngleBrackets(value) {
+        return !value.matches('.*[<>].*');
+      }
+
+      function hasNoUrlLikeText(value) {
+        return !value.matches(
+          '.*([Hh][Tt][Tt][Pp][Ss]?:\\/\\/|[Ww][Ww][Ww]\\.).*'
+        );
+      }
+
+      function isValidNicknameText(value) {
+        return isString(value)
+          && value.size() >= 1
+          && value.size() <= 11
+          && hasNoLineBreaks(value)
+          && hasNoAngleBrackets(value)
+          && hasNoUrlLikeText(value);
+      }
+
+      function isValidCommentText(value) {
+        return isString(value)
+          && value.size() <= 12
+          && hasNoLineBreaks(value)
+          && hasNoAngleBrackets(value)
+          && hasNoUrlLikeText(value);
+      }
+
+    function isString(x) { return x is string; }
+    function isBool(x)   { return x is bool; }
+    function isInt(x)    { return x is int; }
+    function isNumber(x) { return x is number; }
+    function isTs(x)     { return x is timestamp; }
+    function isList(x)   { return x is list; }
+
+    function listOrEmpty(m, field) {
+      return (field in m && m[field] is list) ? m[field] : [];
+    }
+
+    /* =======================================================================
+     * users（解決策A：friend系の配列は使わない）
+     * ======================================================================= */
+    match /users/{userId} {
+      allow get: if signedIn()
+        && (!isOwner(userId) || !accountDeletionBlocked(userId));
+      allow list: if signedIn() && !accountDeletionBlocked(uid());
+
+      // create（例：friend系フィールドを持たせない版）
+      allow create: if isOwner(userId)
+        && !accountDeletionBlocked(userId)
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.resource.data.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'uid', 'nickname', 'iconURL', 'friendId', 'comment',
+          'trainingDays', 'questProgress', 'currentEnemy',
+          'level', 'totalCalories', 'exp', 'weight', 'height',
+          'createdAt', 'updatedAt', 'publicName', 'bio'
+        ])
+        && isString(request.resource.data.uid)
+         && (!('nickname' in request.resource.data) || isValidNicknameText(request.resource.data.nickname))
+        && (!('iconURL' in request.resource.data) || isString(request.resource.data.iconURL))
+        && (!('friendId' in request.resource.data) || isString(request.resource.data.friendId))
+        && (!('comment' in request.resource.data) || isValidCommentText(request.resource.data.comment))
+        && (!('trainingDays' in request.resource.data) || isInt(request.resource.data.trainingDays))
+        && (!('questProgress' in request.resource.data) || isString(request.resource.data.questProgress))
+        && (!('currentEnemy' in request.resource.data) || isString(request.resource.data.currentEnemy))
+        && (!('level' in request.resource.data) || isInt(request.resource.data.level))
+        && (!('totalCalories' in request.resource.data) || isNumber(request.resource.data.totalCalories))
+        && (!('exp' in request.resource.data) || isInt(request.resource.data.exp))
+        && (!('weight' in request.resource.data) || isNumber(request.resource.data.weight))
+        && (!('height' in request.resource.data) || isNumber(request.resource.data.height))
+        && (!('bio' in request.resource.data) || isString(request.resource.data.bio))
+        && (!('publicName' in request.resource.data) || isString(request.resource.data.publicName))
+        && (!('createdAt' in request.resource.data) || isTs(request.resource.data.createdAt))
+        && (!('updatedAt' in request.resource.data) || isTs(request.resource.data.updatedAt));
+
+      // update：本人のみ（friend系フィールドは無い前提）
+      allow update: if isOwner(userId)
+        && !accountDeletionBlocked(userId)
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly([
+          'uid', 'nickname', 'iconURL', 'friendId', 'comment',
+          'trainingDays', 'questProgress', 'currentEnemy',
+          'level', 'totalCalories', 'exp', 'weight', 'height',
+          'updatedAt', 'publicName', 'bio'
+        ])
+        && (!('uid' in request.resource.data) || request.resource.data.uid == userId)
+        && (!('nickname' in request.resource.data) || isValidNicknameText(request.resource.data.nickname))
+        && (!('iconURL' in request.resource.data) || isString(request.resource.data.iconURL))
+        && (!('friendId' in request.resource.data) || isString(request.resource.data.friendId))
+         && (!('comment' in request.resource.data) || isValidCommentText(request.resource.data.comment))
+        && (!('trainingDays' in request.resource.data) || isInt(request.resource.data.trainingDays))
+        && (!('questProgress' in request.resource.data) || isString(request.resource.data.questProgress))
+        && (!('currentEnemy' in request.resource.data) || isString(request.resource.data.currentEnemy))
+        && (!('level' in request.resource.data) || isInt(request.resource.data.level))
+        && (!('totalCalories' in request.resource.data) || isNumber(request.resource.data.totalCalories))
+        && (!('exp' in request.resource.data) || isInt(request.resource.data.exp))
+        && (!('weight' in request.resource.data) || isNumber(request.resource.data.weight))
+        && (!('height' in request.resource.data) || isNumber(request.resource.data.height))
+        && (!('updatedAt' in request.resource.data) || isTs(request.resource.data.updatedAt))
+        && (!('bio' in request.resource.data) || isString(request.resource.data.bio))
+        && (!('publicName' in request.resource.data) || isString(request.resource.data.publicName));
+
+      allow delete: if isOwner(userId) && !accountDeletionBlocked(userId);
+
+      match /{subPath=**} {
+        allow read: if isOwner(userId) && !accountDeletionBlocked(userId);
+        allow write: if isOwner(userId) && !accountDeletionBlocked(userId);
+      }
+    }
+
+    match /accountDeletionJobs/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    /* =======================================================================
+     * friendRequests（root）… 解決策Aの中心
+     * ======================================================================= */
+    match /friendRequests/{requestId} {
+
+      allow read: if signedIn()
+        && (resource.data.fromUid == uid() || resource.data.toUid == uid());
+
+      // ✅ 作成：申請者のみ
+      // requestId 形式： `${fromUid}_${toUid}_${millis}`
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'requestId', 'fromUid', 'toUid', 'status', 'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.requestId == requestId
+        && request.resource.data.fromUid == uid()
+        && userExists(uid())
+        && !accountDeletionBlocked(uid())
+        && isString(request.resource.data.toUid)
+        && request.resource.data.toUid != uid()
+        && userExists(request.resource.data.toUid)
+        && !accountDeletionBlocked(request.resource.data.toUid)
+        && request.resource.data.status == "pending"
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        // prefix だけ固定（再申請できるように suffix は自由）
+        && requestId.matches('^' + uid() + '_' + request.resource.data.toUid + '_[0-9]+$');
+
+      // ✅ 更新：確定（active=true → false）だけ
+      allow update: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'requestId', 'fromUid', 'toUid', 'status', 'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.requestId == resource.data.requestId
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && resource.data.active == true
+        && resource.data.status == "pending"
+        && request.resource.data.active == false
+        && request.resource.data.updatedAt == request.time
+        && (
+          (uid() == resource.data.fromUid && request.resource.data.status == "cancelled")
+          ||
+          (uid() == resource.data.toUid
+            && (request.resource.data.status == "rejected"
+                || request.resource.data.status == "accepted"))
+        );
+
+      allow delete: if false;
+    }
+
+    /* =======================================================================
+     * friendships（root）… フレンド成立
+     * ======================================================================= */
+    match /friendships/{pairId} {
+
+      allow read: if signedIn() && (resource.data.aUid == uid() || resource.data.bUid == uid());
+
+      // pairId = `${minUid}_${maxUid}`
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'pairId', 'aUid', 'bUid', 'uids', 'active', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.pairId == pairId
+        && isString(request.resource.data.aUid)
+        && isString(request.resource.data.bUid)
+        && request.resource.data.aUid != request.resource.data.bUid
+        && userExists(request.resource.data.aUid)
+        && userExists(request.resource.data.bUid)
+        && !accountDeletionBlocked(request.resource.data.aUid)
+        && !accountDeletionBlocked(request.resource.data.bUid)
+        && request.resource.data.uids is list
+        && request.resource.data.uids.size() == 2
+        && request.resource.data.uids.hasAll([request.resource.data.aUid, request.resource.data.bUid])
+        && (uid() == request.resource.data.aUid || uid() == request.resource.data.bUid)
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == uid()
+        // pairIdの整合（min/maxのチェック）
+        && pairId == (
+          (request.resource.data.aUid < request.resource.data.bUid)
+            ? (request.resource.data.aUid + "_" + request.resource.data.bUid)
+            : (request.resource.data.bUid + "_" + request.resource.data.aUid)
+        );
+
+      // 原則：削除せず active=false にする（どちらでもOK）
+      allow update: if signedIn()
+        && (resource.data.aUid == uid() || resource.data.bUid == uid())
+        && request.resource.data.keys().hasOnly([
+          'pairId', 'aUid', 'bUid', 'uids', 'active', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.pairId == resource.data.pairId
+        && request.resource.data.aUid == resource.data.aUid
+        && request.resource.data.bUid == resource.data.bUid
+        && request.resource.data.uids == resource.data.uids
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy
+        && resource.data.active == true
+        && request.resource.data.active == false;
+
+      allow delete: if false;
+    }
+
+    /* =======================================================================
+     * notifications（そのまま使う）
+     * ======================================================================= */
+    match /notifications/{notifId} {
+      allow read: if signedIn()
+        && (resource.data.toUid == uid() || resource.data.fromUid == uid());
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'notifId', 'fromUid', 'toUid', 'type', 'message', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.notifId == notifId
+        && request.resource.data.fromUid == uid()
+        && request.resource.data.toUid is string
+        && userExists(request.resource.data.toUid)
+        && request.resource.data.type is string
+        && request.resource.data.message is string
+        && request.resource.data.active is bool
+        && request.resource.data.active == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.type in [
+          "friend_request",
+          "friend_accepted",
+          "friend_rejected",
+          "friend_cancelled",
+          "icon_unlocked"
+        ];
+
+      allow update: if signedIn()
+        && resource.data.toUid == uid()
+        && request.resource.data.keys().hasOnly([
+          'notifId', 'fromUid', 'toUid', 'type', 'message', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.notifId == resource.data.notifId
+        && request.resource.data.fromUid == resource.data.fromUid
+        && request.resource.data.toUid == resource.data.toUid
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.message == resource.data.message
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.active is bool
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    /* =======================================================================
+     * その他（あなたのまま）
+     * ======================================================================= */
+    match /workoutRecords/{recordId} {
+      allow read: if signedIn() && resource.data.uid == uid();
+      allow create: if signedIn() && request.resource.data.uid == uid();
+      allow update: if signedIn() && resource.data.uid == uid() && request.resource.data.uid == uid();
+      allow delete: if signedIn() && resource.data.uid == uid();
+    }
+
+    match /friendCounts/{userId} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+
+    match /settings/app_update {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /questClears/{docId} {
+      allow read: if signedIn() && resource.data.uid == uid();
+      allow create: if signedIn() && request.resource.data.uid == uid();
+      allow update, delete: if signedIn()
+        && resource.data.uid == uid()
+        && request.resource.data.uid == uid();
+    }
+
+    match /clearStamps/{docId} {
+      allow read: if signedIn() && resource.data.uid == uid();
+      allow create: if signedIn() && request.resource.data.uid == uid();
+      allow update, delete: if signedIn()
+        && resource.data.uid == uid()
+        && request.resource.data.uid == uid();
+    }
+
+    match /gameOverState/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /userReports/{reportId} {
+      allow read: if signedIn() && resource.data.reporterUid == uid();
+      allow create, update, delete: if false;
+    }
+
+    match /userBlocks/{blockId} {
+      allow read: if signedIn() && resource.data.blockerUid == uid();
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

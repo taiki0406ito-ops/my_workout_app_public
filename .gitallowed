@@ -1,0 +1,6 @@
+functions/serviceAccountKey\.json
+functions/\.env
+functions/\.env\.\*
+!functions/\.env\.example
+serviceAccountKey\.json
+serviceAccountKey\.json

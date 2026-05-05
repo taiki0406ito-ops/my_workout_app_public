@@ -1,0 +1,4 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
+#include "Generated.xcconfig"
+SUPPORTED_PLATFORMS=iphoneos iphonesimulator
+TARGETED_DEVICE_FAMILY=1,2

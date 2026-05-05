@@ -1,0 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
+
+class DefaultFirebaseOptions {
+  static FirebaseOptions get currentPlatform => const FirebaseOptions(
+        apiKey: 'YOUR_API_KEY',
+        appId: 'YOUR_FIREBASE_APP_ID',
+        messagingSenderId: 'YOUR_FIREBASE_PROJECT_NUMBER',
+        projectId: 'YOUR_FIREBASE_PROJECT_ID',
+        storageBucket: 'YOUR_FIREBASE_STORAGE_BUCKET',
+      );
+}
